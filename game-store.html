@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GameStore</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <style>
+    /* Estilos base para garantir que o body ocupe a tela inteira com as cores corretas */
+    body {
+      margin: 0;
+      padding: 0;
+      background: #080808;
+      color: #fff;
+      font-family: 'DM Sans', sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // ─── DATA ───────────────────────────────────────────────────────────────────
+
+    const INITIAL_GAMES = [
+      {
+        id: 1,
+        name: "GTA VI",
+        description: "O aguardado retorno à Cidade de Vice. Explore um mundo aberto imenso com gráficos de nova geração, duas protagonistas jogáveis e uma história de crime sem precedentes.",
+        category: "Ação",
+        price: 349.90,
+        stock: 50,
+        rating: 4.9,
+        reviews: [],
+        image: "https://placehold.co/400x220/0a0a0a/e63946?text=GTA+VI",
+        color: "#e63946",
+        year: 2025,
+      },
+      {
+        id: 2,
+        name: "Dark Souls",
+        description: "Uma jornada épica por um reino em ruínas. Enfrente inimigos devastadores, descubra segredos sombrios e supere seus limites em um RPG de ação desafiador e recompensador.",
+        category: "RPG",
+        price: 119.90,
+        stock: 30,
+        rating: 4.8,
+        reviews: [],
+        image: "https://placehold.co/400x220/0a0a0a/ff6b35?text=Dark+Souls",
+        color: "#ff6b35",
+        year: 2011,
+      },
+      {
+        id: 3,
+        name: "Minecraft",
+        description: "Construa, explore e sobreviva em um mundo infinito de blocos. Liberte sua criatividade sem limites, jogue com amigos e descubra novas aventuras a cada sessão.",
+        category: "Aventura",
+        price: 129.90,
+        stock: 999,
+        rating: 4.7,
+        reviews: [],
+        image: "https://placehold.co/400x220/0a0a0a/4caf50?text=Minecraft",
+        color: "#4caf50",
+        year: 2011,
+      },
+      {
+        id: 4,
+        name: "Battlefield 1",
+        description: "Mergulhe na Primeira Guerra Mundial como nunca antes. Combates épicos em terra, mar e ar com gráficos impressionantes e um modo multiplayer eletrizante.",
+        category: "Shooter",
+        price: 79.90,
+        stock: 20,
+        rating: 4.6,
+        reviews: [],
+        image: "https://placehold.co/400x220/0a0a0a/c9a84c?text=Battlefield+1",
+        color: "#c9a84c",
+        year: 2016,
+      },
+      {
+        id: 5,
+        name: "Resident Evil 9",
+        description: "O horror sobreviveu. Enfrente novas criaturas aterrorizantes em um ambiente claustrofóbico repleto de puzzles, tiroteios intensos e uma narrativa perturbadora.",
+        category: "Terror",
+        price: 299.90,
+        stock: 15,
+        rating: 4.8,
+        reviews: [],
+        image: "https://placehold.co/400x220/0a0a0a/9b1d1d?text=Resident+Evil+9",
+        color: "#9b1d1d",
+        year: 2025,
+      },
+      {
+        id: 6,
+        name: "Cyberpunk 2077",
+        description: "Viva ou morra em Night City, a megalópole mais violenta do futuro. Um RPG em mundo aberto com história profunda, customização extrema e trilha sonora icônica.",
+        category: "RPG",
+        price: 149.90,
+        stock: 45,
+        rating: 4.5,
+        reviews: [],
+        image: "https://placehold.co/400x220/0a0a0a/fcee0a?text=Cyberpunk+2077",
+        color: "#fcee0a",
+        year: 2020,
+      },
+    ];
+
+    const CATEGORIES = ["Todas", "Ação", "RPG", "Aventura", "Shooter", "Terror"];
+
+    const ADMIN = { email: "admin@gamestore.com", password: "admin123", role: "admin", name: "Admin" };
+    const USERS_DB = [
+      { email: "user@gamestore.com", password: "user123", role: "user", name: "Jogador" },
+    ];
+
+    // ─── HELPERS ─────────────────────────────────────────────────────────────────
+
+    function formatPrice(p) {
+      return p.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function StarRating({ value, onChange, readonly = false }) {
+      const [hovered, setHovered] = useState(0);
+      return (
+        <div style={{ display: "flex", gap: 2 }}>
+          {[1, 2, 3, 4, 5].map((s) => (
+            <span
+              key={s}
+              onClick={() => !readonly && onChange && onChange(s)}
+              onMouseEnter={() => !readonly && setHovered(s)}
+              onMouseLeave={() => !readonly && setHovered(0)}
+              style={{
+                cursor: readonly ? "default" : "pointer",
+                fontSize: readonly ? 14 : 22,
+                color: s <= (hovered || value) ? "#fcee0a" : "#333",
+                transition: "color 0.15s",
+              }}
+            >★</span>
+          ))}
+        </div>
+      );
+    }
+
+    // ─── TOAST ────────────────────────────────────────────────────────────────────
+
+    function Toast({ msg, color }) {
+      return (
+        <div style={{
+          position: "fixed", bottom: 32, left: "50%", transform: "translateX(-50%)",
+          background: color || "#fcee0a", color: "#000", padding: "12px 28px",
+          borderRadius: 4, fontWeight: 700, fontSize: 15, zIndex: 9999,
+          letterSpacing: 1, boxShadow: "0 4px 24px #0008",
+          animation: "toastIn 0.25s ease",
+        }}>
+          {msg}
+        </div>
+      );
+    }
+
+    // ─── MODAL ────────────────────────────────────────────────────────────────────
+
+    function Modal({ children, onClose }) {
+      return (
+        <div onClick={onClose} style={{
+          position: "fixed", inset: 0, background: "#000a", zIndex: 1000,
+          display: "flex", alignItems: "center", justifyContent: "center",
+        }}>
+          <div onClick={e => e.stopPropagation()} style={{
+            background: "#111", border: "1px solid #222", borderRadius: 8,
+            padding: 36, minWidth: 340, maxWidth: 500, width: "90%",
+            maxHeight: "90vh", overflowY: "auto",
+            boxShadow: "0 0 60px #000",
+          }}>
+            {children}
+          </div>
+        </div>
+      );
+    }
+
+    // ─── LOGIN MODAL ──────────────────────────────────────────────────────────────
+
+    function LoginModal({ onClose, onLogin }) {
+      const [email, setEmail] = useState("");
+      const [pass, setPass] = useState("");
+      const [err, setErr] = useState("");
+
+      function handleLogin() {
+        const all = [ADMIN, ...USERS_DB];
+        const found = all.find(u => u.email === email && u.password === pass);
+        if (found) { onLogin(found); onClose(); }
+        else setErr("E-mail ou senha inválidos.");
+      }
+
+      return (
+        <Modal onClose={onClose}>
+          <h2 style={{ color: "#fcee0a", fontFamily: "'Bebas Neue', sans-serif", fontSize: 32, marginBottom: 24, letterSpacing: 2 }}>ENTRAR</h2>
+          <label style={labelStyle}>E-mail</label>
+          <input value={email} onChange={e => setEmail(e.target.value)} style={inputStyle} placeholder="seu@email.com" />
+          <label style={labelStyle}>Senha</label>
+          <input value={pass} onChange={e => setPass(e.target.value)} type="password" style={inputStyle} placeholder="••••••••" />
+          {err && <p style={{ color: "#e63946", fontSize: 13, marginBottom: 12 }}>{err}</p>}
+          <div style={{ fontSize: 12, color: "#555", marginBottom: 16 }}>
+            Demo: admin@gamestore.com / admin123 &nbsp;|&nbsp; user@gamestore.com / user123
+          </div>
+          <button onClick={handleLogin} style={btnPrimary}>ENTRAR</button>
+        </Modal>
+      );
+    }
+
+    // ─── REGISTER GAME MODAL (US1) ────────────────────────────────────────────────
+
+    function RegisterGameModal({ onClose, onAdd }) {
+      const [form, setForm] = useState({ name: "", description: "", category: "Ação", price: "", stock: "" });
+      const [err, setErr] = useState("");
+
+      function handle() {
+        if (!form.name || !form.description || !form.price || !form.stock) { setErr("Preencha todos os campos."); return; }
+        onAdd({
+          id: Date.now(), ...form,
+          price: parseFloat(form.price),
+          stock: parseInt(form.stock),
+          rating: 0, reviews: [],
+          image: `https://placehold.co/400x220/0a0a0a/fcee0a?text=${encodeURIComponent(form.name)}`,
+          color: "#fcee0a", year: new Date().getFullYear(),
+        });
+        onClose();
+      }
+
+      return (
+        <Modal onClose={onClose}>
+          <h2 style={{ color: "#fcee0a", fontFamily: "'Bebas Neue', sans-serif", fontSize: 28, marginBottom: 20, letterSpacing: 2 }}>CADASTRAR JOGO</h2>
+          {[["Nome", "name", "text"], ["Preço (R$)", "price", "number"], ["Estoque", "stock", "number"]].map(([label, key, type]) => (
+            <div key={key}>
+              <label style={labelStyle}>{label}</label>
+              <input type={type} value={form[key]} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))} style={inputStyle} />
+            </div>
+          ))}
+          <label style={labelStyle}>Categoria</label>
+          <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} style={{ ...inputStyle, cursor: "pointer" }}>
+            {CATEGORIES.filter(c => c !== "Todas").map(c => <option key={c}>{c}</option>)}
+          </select>
+          <label style={labelStyle}>Descrição</label>
+          <textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} style={{ ...inputStyle, height: 80, resize: "vertical" }} />
+          {err && <p style={{ color: "#e63946", fontSize: 13 }}>{err}</p>}
+          <button onClick={handle} style={btnPrimary}>CADASTRAR</button>
+        </Modal>
+      );
+    }
+
+    // ─── GAME DETAIL MODAL (US5, US6) ─────────────────────────────────────────────
+
+    function GameDetailModal({ game, user, favorites, onClose, onToggleFav, onAddReview }) {
+      const [rating, setRating] = useState(0);
+      const [comment, setComment] = useState("");
+      const isFav = favorites.includes(game.id);
+
+      function submitReview() {
+        if (!rating || !comment.trim()) return;
+        onAddReview(game.id, { user: user?.name || "Anônimo", rating, comment, date: new Date().toLocaleDateString("pt-BR") });
+        setRating(0); setComment("");
+      }
+
+      return (
+        <Modal onClose={onClose}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 }}>
+            <h2 style={{ color: "#fff", fontFamily: "'Bebas Neue', sans-serif", fontSize: 30, letterSpacing: 2 }}>{game.name}</h2>
+            {user && (
+              <button onClick={() => onToggleFav(game.id)} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 26, color: isFav ? "#fcee0a" : "#444" }} title={isFav ? "Remover dos favoritos" : "Favoritar"}>
+                {isFav ? "★" : "☆"}
+              </button>
+            )}
+          </div>
+          <img src={game.image} alt={game.name} style={{ width: "100%", borderRadius: 6, marginBottom: 16 }} />
+          <div style={{ display: "flex", gap: 12, marginBottom: 12, flexWrap: "wrap" }}>
+            <span style={tagStyle(game.color)}>{game.category}</span>
+            <span style={tagStyle("#333")}>{game.year}</span>
+            <span style={{ color: "#aaa", fontSize: 13 }}>Estoque: {game.stock}</span>
+          </div>
+          <p style={{ color: "#bbb", fontSize: 14, lineHeight: 1.7, marginBottom: 16 }}>{game.description}</p>
+          <p style={{ color: game.color, fontFamily: "'Bebas Neue', sans-serif", fontSize: 26, marginBottom: 20 }}>{formatPrice(game.price)}</p>
+
+          {/* Reviews */}
+          <div style={{ borderTop: "1px solid #222", paddingTop: 16 }}>
+            <h3 style={{ color: "#fcee0a", fontSize: 14, letterSpacing: 2, marginBottom: 12 }}>AVALIAÇÕES ({game.reviews.length})</h3>
+            {game.reviews.length === 0 && <p style={{ color: "#444", fontSize: 13 }}>Sem avaliações ainda.</p>}
+            {game.reviews.map((r, i) => (
+              <div key={i} style={{ marginBottom: 12, paddingBottom: 12, borderBottom: "1px solid #1a1a1a" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+                  <span style={{ color: "#fff", fontSize: 13, fontWeight: 700 }}>{r.user}</span>
+                  <span style={{ color: "#555", fontSize: 12 }}>{r.date}</span>
+                </div>
+                <StarRating value={r.rating} readonly />
+                <p style={{ color: "#aaa", fontSize: 13, marginTop: 4 }}>{r.comment}</p>
+              </div>
+            ))}
+            {user && (
+              <div style={{ marginTop: 16 }}>
+                <p style={{ color: "#888", fontSize: 13, marginBottom: 8 }}>Deixe sua avaliação:</p>
+                <StarRating value={rating} onChange={setRating} />
+                <textarea value={comment} onChange={e => setComment(e.target.value)} placeholder="Seu comentário..." style={{ ...inputStyle, marginTop: 8, height: 70, resize: "none" }} />
+                <button onClick={submitReview} style={{ ...btnPrimary, marginTop: 4 }} disabled={!rating || !comment.trim()}>ENVIAR</button>
+              </div>
+            )}
+          </div>
+        </Modal>
+      );
+    }
+
+    // ─── CART MODAL (US3) ─────────────────────────────────────────────────────────
+
+    function CartModal({ cart, onClose, onRemove, onClear }) {
+      const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      return (
+        <Modal onClose={onClose}>
+          <h2 style={{ color: "#fcee0a", fontFamily: "'Bebas Neue', sans-serif", fontSize: 30, marginBottom: 20, letterSpacing: 2 }}>CARRINHO</h2>
+          {cart.length === 0 && <p style={{ color: "#555" }}>Carrinho vazio.</p>}
+          {cart.map(item => (
+            <div key={item.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: "1px solid #1a1a1a" }}>
+              <div>
+                <p style={{ color: "#fff", fontWeight: 700, fontSize: 14 }}>{item.name}</p>
+                <p style={{ color: "#888", fontSize: 13 }}>Qtd: {item.qty} × {formatPrice(item.price)}</p>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <span style={{ color: "#fcee0a", fontWeight: 700 }}>{formatPrice(item.price * item.qty)}</span>
+                <button onClick={() => onRemove(item.id)} style={{ background: "none", border: "none", color: "#e63946", cursor: "pointer", fontSize: 18, lineHeight: 1 }}>×</button>
+              </div>
+            </div>
+          ))}
+          {cart.length > 0 && (
+            <>
+              <div style={{ display: "flex", justifyContent: "space-between", padding: "16px 0 8px" }}>
+                <span style={{ color: "#aaa", fontWeight: 700 }}>Total</span>
+                <span style={{ color: "#fcee0a", fontFamily: "'Bebas Neue', sans-serif", fontSize: 22 }}>{formatPrice(total)}</span>
+              </div>
+              <button onClick={onClear} style={{ ...btnPrimary, background: "#e63946" }}>FINALIZAR COMPRA</button>
+            </>
+          )}
+        </Modal>
+      );
+    }
+
+    // ─── FAVORITES MODAL (US5) ────────────────────────────────────────────────────
+
+    function FavoritesModal({ games, favorites, onClose, onRemove }) {
+      const favGames = games.filter(g => favorites.includes(g.id));
+      return (
+        <Modal onClose={onClose}>
+          <h2 style={{ color: "#fcee0a", fontFamily: "'Bebas Neue', sans-serif", fontSize: 30, marginBottom: 20, letterSpacing: 2 }}>FAVORITOS</h2>
+          {favGames.length === 0 && <p style={{ color: "#555" }}>Nenhum favorito ainda.</p>}
+          {favGames.map(g => (
+            <div key={g.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: "1px solid #1a1a1a" }}>
+              <div>
+                <p style={{ color: "#fff", fontWeight: 700 }}>{g.name}</p>
+                <span style={tagStyle(g.color)}>{g.category}</span>
+              </div>
+              <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+                <span style={{ color: "#fcee0a", fontWeight: 700 }}>{formatPrice(g.price)}</span>
+                <button onClick={() => onRemove(g.id)} style={{ background: "none", border: "none", color: "#555", cursor: "pointer", fontSize: 18 }}>★</button>
+              </div>
+            </div>
+          ))}
+        </Modal>
+      );
+    }
+
+    // ─── GAME CARD ────────────────────────────────────────────────────────────────
+
+    function GameCard({ game, user, favorites, onAddCart, onDetail, onToggleFav }) {
+      const [hover, setHover] = useState(false);
+      const isFav = favorites.includes(game.id);
+      return (
+        <div
+          onMouseEnter={() => setHover(true)}
+          onMouseLeave={() => setHover(false)}
+          style={{
+            background: hover ? "#161616" : "#0e0e0e",
+            border: `1px solid ${hover ? game.color + "55" : "#1c1c1c"}`,
+            borderRadius: 8, overflow: "hidden", cursor: "pointer",
+            transition: "all 0.2s ease",
+            transform: hover ? "translateY(-4px)" : "none",
+            boxShadow: hover ? `0 12px 40px ${game.color}22` : "none",
+            display: "flex", flexDirection: "column",
+          }}
+        >
+          <div style={{ position: "relative" }} onClick={() => onDetail(game)}>
+            <img src={game.image} alt={game.name} style={{ width: "100%", display: "block", aspectRatio: "16/9", objectFit: "cover" }} />
+            <span style={{ position: "absolute", top: 10, left: 10, ...tagStyle(game.color) }}>{game.category}</span>
+            {user && (
+              <button
+                onClick={e => { e.stopPropagation(); onToggleFav(game.id); }}
+                style={{ position: "absolute", top: 8, right: 8, background: "#000a", border: "none", cursor: "pointer", fontSize: 20, color: isFav ? "#fcee0a" : "#555", padding: 4, borderRadius: "50%", lineHeight: 1 }}
+              >
+                {isFav ? "★" : "☆"}
+              </button>
+            )}
+          </div>
+          <div style={{ padding: "16px", flex: 1, display: "flex", flexDirection: "column" }}>
+            <h3 onClick={() => onDetail(game)} style={{ color: "#fff", fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, letterSpacing: 1, marginBottom: 4 }}>{game.name}</h3>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
+              <StarRating value={Math.round(game.rating)} readonly />
+              <span style={{ color: "#555", fontSize: 12 }}>({game.reviews.length})</span>
+            </div>
+            <p style={{ color: "#666", fontSize: 13, lineHeight: 1.5, marginBottom: 12, flex: 1 }}>
+              {game.description.substring(0, 90)}...
+            </p>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ color: game.color, fontFamily: "'Bebas Neue', sans-serif", fontSize: 22 }}>{formatPrice(game.price)}</span>
+              <button
+                onClick={() => onAddCart(game)}
+                disabled={game.stock === 0}
+                style={{ background: game.color, color: "#000", border: "none", borderRadius: 4, padding: "8px 14px", fontWeight: 900, fontSize: 12, cursor: game.stock === 0 ? "not-allowed" : "pointer", letterSpacing: 1, opacity: game.stock === 0 ? 0.4 : 1 }}
+              >
+                {game.stock === 0 ? "ESGOTADO" : "+ CARRINHO"}
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── STYLES ───────────────────────────────────────────────────────────────────
+
+    const inputStyle = {
+      display: "block", width: "100%", background: "#0a0a0a", border: "1px solid #2a2a2a",
+      borderRadius: 4, padding: "10px 12px", color: "#fff", fontSize: 14,
+      marginBottom: 12, outline: "none", boxSizing: "border-box",
+      fontFamily: "inherit",
+    };
+    const labelStyle = { color: "#888", fontSize: 12, letterSpacing: 1, display: "block", marginBottom: 4 };
+    const btnPrimary = {
+      background: "#fcee0a", color: "#000", border: "none", borderRadius: 4,
+      padding: "12px 24px", fontWeight: 900, fontSize: 14, cursor: "pointer",
+      letterSpacing: 1, width: "100%", marginTop: 8,
+    };
+    const tagStyle = (color) => ({
+      background: color + "22", color, border: `1px solid ${color}44`,
+      borderRadius: 4, padding: "2px 8px", fontSize: 11, fontWeight: 700, letterSpacing: 1,
+      display: "inline-block",
+    });
+
+    // ─── MAIN APP ─────────────────────────────────────────────────────────────────
+
+    function GameStore() {
+      const [games, setGames] = useState(INITIAL_GAMES);
+      const [user, setUser] = useState(null);
+      const [search, setSearch] = useState("");
+      const [category, setCategory] = useState("Todas");
+      const [cart, setCart] = useState([]);
+      const [favorites, setFavorites] = useState([]);
+      const [toast, setToast] = useState(null);
+
+      const [showLogin, setShowLogin] = useState(false);
+      const [showCart, setShowCart] = useState(false);
+      const [showFavs, setShowFavs] = useState(false);
+      const [showRegister, setShowRegister] = useState(false);
+      const [detailGame, setDetailGame] = useState(null);
+
+      function showToast(msg, color) {
+        setToast({ msg, color });
+        setTimeout(() => setToast(null), 2500);
+      }
+
+      // US2 – Pesquisa por nome ou categoria
+      const filtered = games.filter(g => {
+        const matchSearch = g.name.toLowerCase().includes(search.toLowerCase());
+        const matchCat = category === "Todas" || g.category === category;
+        return matchSearch && matchCat;
+      });
+
+      // US3 – Adicionar ao carrinho
+      function addToCart(game) {
+        if (!user) { setShowLogin(true); return; }
+        setCart(c => {
+          const ex = c.find(i => i.id === game.id);
+          if (ex) return c.map(i => i.id === game.id ? { ...i, qty: i.qty + 1 } : i);
+          return [...c, { ...game, qty: 1 }];
+        });
+        showToast(`${game.name} adicionado!`);
+      }
+
+      // US5 – Favoritar
+      function toggleFav(id) {
+        if (!user) { setShowLogin(true); return; }
+        setFavorites(f => f.includes(id) ? f.filter(x => x !== id) : [...f, id]);
+        const g = games.find(g => g.id === id);
+        showToast(favorites.includes(id) ? `${g.name} removido dos favoritos` : `${g.name} favoritado! ★`, "#fcee0a");
+      }
+
+      // US6 – Avaliar jogo
+      function addReview(gameId, review) {
+        setGames(gs => gs.map(g => {
+          if (g.id !== gameId) return g;
+          const reviews = [...g.reviews, review];
+          const rating = reviews.reduce((s, r) => s + r.rating, 0) / reviews.length;
+          return { ...g, reviews, rating };
+        }));
+        // Update detail game too
+        setDetailGame(prev => {
+          if (!prev || prev.id !== gameId) return prev;
+          const reviews = [...prev.reviews, review];
+          const rating = reviews.reduce((s, r) => s + r.rating, 0) / reviews.length;
+          return { ...prev, reviews, rating };
+        });
+        showToast("Avaliação enviada!");
+      }
+
+      // US1 – Cadastrar jogo (admin)
+      function addGame(game) {
+        setGames(g => [...g, game]);
+        showToast(`${game.name} cadastrado com sucesso!`);
+      }
+
+      const cartCount = cart.reduce((s, i) => s + i.qty, 0);
+
+      return (
+        <div style={{ minHeight: "100vh", background: "#080808", fontFamily: "'DM Sans', sans-serif", color: "#fff" }}>
+          <style>{`
+            * { box-sizing: border-box; margin: 0; padding: 0; }
+            ::-webkit-scrollbar { width: 6px; } 
+            ::-webkit-scrollbar-track { background: #0a0a0a; } 
+            ::-webkit-scrollbar-thumb { background: #222; border-radius: 3px; }
+            @keyframes toastIn { from { opacity:0; transform:translateX(-50%) translateY(16px); } to { opacity:1; transform:translateX(-50%) translateY(0); } }
+            @keyframes fadeIn { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+            .game-grid > * { animation: fadeIn 0.4s ease both; }
+            input:focus, textarea:focus, select:focus { border-color: #fcee0a44 !important; }
+          `}</style>
+
+          {/* ── NAV ── */}
+          <nav style={{ background: "#0c0c0c", borderBottom: "1px solid #1a1a1a", padding: "0 24px", height: 64, display: "flex", alignItems: "center", justifyContent: "space-between", position: "sticky", top: 0, zIndex: 100 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ color: "#fcee0a", fontFamily: "'Bebas Neue', sans-serif", fontSize: 28, letterSpacing: 3 }}>GAME</span>
+              <span style={{ color: "#fff", fontFamily: "'Bebas Neue', sans-serif", fontSize: 28, letterSpacing: 3 }}>STORE</span>
+            </div>
+            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+              {user?.role === "admin" && (
+                <button onClick={() => setShowRegister(true)} style={{ background: "#fcee0a", color: "#000", border: "none", borderRadius: 4, padding: "7px 14px", fontWeight: 900, fontSize: 12, cursor: "pointer", letterSpacing: 1 }}>+ JOGO</button>
+              )}
+              {user && (
+                <button onClick={() => setShowFavs(true)} style={{ background: "none", border: "1px solid #2a2a2a", borderRadius: 4, padding: "7px 14px", color: "#fcee0a", cursor: "pointer", fontSize: 13, fontWeight: 700 }}>★ {favorites.length}</button>
+              )}
+              <button onClick={() => user ? setShowCart(true) : setShowLogin(true)} style={{ background: "none", border: "1px solid #2a2a2a", borderRadius: 4, padding: "7px 14px", color: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 700, position: "relative" }}>
+                🛒 {cartCount > 0 && <span style={{ background: "#fcee0a", color: "#000", borderRadius: "50%", padding: "1px 5px", fontSize: 10, fontWeight: 900, marginLeft: 4 }}>{cartCount}</span>}
+              </button>
+              {user ? (
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ color: "#888", fontSize: 13 }}>{user.name}</span>
+                  <button onClick={() => { setUser(null); setCart([]); setFavorites([]); }} style={{ background: "none", border: "none", color: "#e63946", cursor: "pointer", fontSize: 12 }}>Sair</button>
+                </div>
+              ) : (
+                <button onClick={() => setShowLogin(true)} style={{ background: "#fcee0a", color: "#000", border: "none", borderRadius: 4, padding: "7px 18px", fontWeight: 900, fontSize: 12, cursor: "pointer", letterSpacing: 1 }}>LOGIN</button>
+              )}
+            </div>
+          </nav>
+
+          {/* ── HERO ── */}
+          <div style={{ background: "linear-gradient(135deg, #0d0d0d 0%, #111 40%, #0a0a0a 100%)", padding: "48px 24px 40px", textAlign: "center", borderBottom: "1px solid #1a1a1a", position: "relative", overflow: "hidden" }}>
+            <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at 50% 100%, #fcee0a08 0%, transparent 70%)", pointerEvents: "none" }} />
+            <p style={{ color: "#fcee0a", fontSize: 12, letterSpacing: 4, fontWeight: 700, marginBottom: 12 }}>OS MELHORES JOGOS</p>
+            <h1 style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: "clamp(40px, 8vw, 80px)", letterSpacing: 4, lineHeight: 0.95, marginBottom: 20, color: "#fff" }}>
+              SEU PRÓXIMO<br /><span style={{ color: "#fcee0a" }}>GRANDE JOGO</span><br />ESTÁ AQUI
+            </h1>
+            <p style={{ color: "#555", fontSize: 14 }}>{games.length} jogos disponíveis</p>
+          </div>
+
+          {/* ── SEARCH + FILTER (US2, US7) ── */}
+          <div style={{ padding: "24px 24px 0", display: "flex", gap: 12, flexWrap: "wrap", maxWidth: 960, margin: "0 auto" }}>
+            <input
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="🔍  Pesquisar jogos..."
+              style={{ flex: 1, minWidth: 200, background: "#0e0e0e", border: "1px solid #222", borderRadius: 4, padding: "10px 16px", color: "#fff", fontSize: 14, outline: "none", fontFamily: "inherit" }}
+            />
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {CATEGORIES.map(c => (
+                <button key={c} onClick={() => setCategory(c)} style={{ background: category === c ? "#fcee0a" : "#0e0e0e", color: category === c ? "#000" : "#888", border: "1px solid #222", borderRadius: 4, padding: "8px 14px", cursor: "pointer", fontSize: 12, fontWeight: 700, letterSpacing: 0.5, transition: "all 0.15s" }}>{c}</button>
+              ))}
+            </div>
+          </div>
+
+          {/* ── GRID (US7 – Responsivo) ── */}
+          <div className="game-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 20, padding: 24, maxWidth: 960, margin: "0 auto" }}>
+            {filtered.length === 0 && (
+              <div style={{ gridColumn: "1/-1", textAlign: "center", padding: 60 }}>
+                <p style={{ color: "#333", fontSize: 18 }}>Nenhum jogo encontrado.</p>
+              </div>
+            )}
+            {filtered.map(g => (
+              <GameCard key={g.id} game={g} user={user} favorites={favorites} onAddCart={addToCart} onDetail={setDetailGame} onToggleFav={toggleFav} />
+            ))}
+          </div>
+
+          {/* ── FOOTER ── */}
+          <footer style={{ borderTop: "1px solid #1a1a1a", padding: "24px", textAlign: "center", color: "#333", fontSize: 12, letterSpacing: 1 }}>
+            <span style={{ fontFamily: "'Bebas Neue', sans-serif", color: "#fcee0a", letterSpacing: 3 }}>GAMESTORE</span> &nbsp;·&nbsp; Fundamentos de Eng. SW 2026.1
+          </footer>
+
+          {/* ── MODALS ── */}
+          {showLogin && <LoginModal onClose={() => setShowLogin(false)} onLogin={u => { setUser(u); showToast(`Bem-vindo, ${u.name}!`); }} />}
+          {showCart && <CartModal cart={cart} onClose={() => setShowCart(false)} onRemove={id => setCart(c => c.filter(i => i.id !== id))} onClear={() => { setCart([]); setShowCart(false); showToast("Compra finalizada! 🎮"); }} />}
+          {showFavs && <FavoritesModal games={games} favorites={favorites} onClose={() => setShowFavs(false)} onRemove={toggleFav} />}
+          {showRegister && user?.role === "admin" && <RegisterGameModal onClose={() => setShowRegister(false)} onAdd={addGame} />}
+          {detailGame && <GameDetailModal game={detailGame} user={user} favorites={favorites} onClose={() => setDetailGame(null)} onToggleFav={toggleFav} onAddReview={addReview} />}
+
+          {toast && <Toast msg={toast.msg} color={toast.color} />}
+        </div>
+      );
+    }
+
+    // ─── MOUNT REACT APP ──────────────────────────────────────────────────────────
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<GameStore />);
+  </script>
+</body>
+</html>
